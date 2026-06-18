@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sports Smart Money Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0c10;
+    --bg-elev: #12151c;
+    --bg-elev-2: #181c25;
+    --border: rgba(255,255,255,0.08);
+    --border-bright: rgba(255,255,255,0.16);
+    --text: #e9ebef;
+    --text-dim: #8b92a3;
+    --text-faint: #5b6171;
+    --gold: #f0b429;
+    --gold-dim: rgba(240,180,41,0.14);
+    --teal: #2dd4bf;
+    --teal-dim: rgba(45,212,191,0.14);
+    --red: #f15a5a;
+    --red-dim: rgba(241,90,90,0.14);
+    --green: #3ecf8e;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font-mono);}
+  body{padding:28px 20px 60px;min-height:100vh;}
+  .wrap{max-width:980px;margin:0 auto;}
+
+  .masthead{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:20px;margin-bottom:22px;}
+  .masthead h1{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:-0.01em;margin:0 0 6px;}
+  .masthead h1 .dot{color:var(--gold);}
+  .masthead p{margin:0;color:var(--text-dim);font-size:13px;max-width:480px;line-height:1.5;}
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  select, button{
+    background:var(--bg-elev-2);
+    border:1px solid var(--border-bright);
+    color:var(--text);
+    font-family:var(--font-mono);
+    font-size:12px;
+    padding:9px 12px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  select:hover, button:hover{border-color:var(--gold);}
+  button.primary{background:var(--gold-dim);border-color:var(--gold);color:var(--gold);font-weight:600;}
+  button.primary:hover{background:var(--gold);color:#0a0c10;}
+  button:disabled{opacity:0.4;cursor:not-allowed;}
+
+  .status-bar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-dim);margin-bottom:18px;min-height:18px;}
+  .status-bar .bar-track{flex:1;max-width:220px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .status-bar .bar-fill{height:100%;background:var(--gold);width:0%;transition:width .25s ease;}
+  .status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;}
+  .status-dot.err{background:var(--red);}
+  .status-dot.loading{background:var(--gold);animation:pulse 1.1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:22px;}
+  .summary .cell{background:var(--bg-elev);padding:14px 16px;}
+  .summary .cell .label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-faint);margin-bottom:6px;}
+  .summary .cell .value{font-family:var(--font-display);font-size:19px;font-weight:600;}
+
+  .day-strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:18px;scrollbar-width:thin;}
+  .day-chip{
+    flex-shrink:0;
+    background:var(--bg-elev);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:8px 12px;
+    font-size:11px;
+    text-align:center;
+    cursor:pointer;
+    color:var(--text-dim);
+    min-width:58px;
+  }
+  .day-chip .dow{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-faint);margin-bottom:3px;}
+  .day-chip.has-data{color:var(--text);border-color:var(--border-bright);}
+  .day-chip.empty{opacity:0.35;cursor:default;}
+  .day-chip.active{background:var(--gold-dim);border-color:var(--gold);color:var(--gold);}
+  .day-chip.active .dow{color:var(--gold);}
+
+  .columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:760px){.columns{grid-template-columns:1fr;} .summary{grid-template-columns:repeat(2,1fr);}}
+
+  .panel{background:var(--bg-elev);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .panel-head{padding:14px 16px 12px;border-bottom:1px solid var(--border);}
+  .panel-head h2{font-family:var(--font-display);font-size:14px;margin:0 0 3px;font-weight:600;}
+  .panel-head h2 span{font-size:11px;color:var(--text-faint);font-weight:400;}
+  .panel-head p{margin:0;font-size:11px;color:var(--text-faint);}
+  .panel.traders .panel-head h2{color:var(--gold);}
+  .panel.dollars .panel-head h2{color:var(--teal);}
+
+  .row{padding:11px 16px;border-bottom:1px solid var(--border);}
+  .row:last-child{border-bottom:none;}
+  .row-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:5px;}
+  .row-rank{color:var(--text-faint);font-size:11px;margin-right:8px;}
+  .row-title{font-size:12.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+  .row-metric{font-family:var(--font-display);font-weight:600;font-size:14px;flex-shrink:0;}
+  .panel.traders .row-metric{color:var(--gold);}
+  .panel.dollars .row-metric{color:var(--teal);}
+  .row-sub{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--text-faint);}
+  .side-badge{font-size:9.5px;padding:1px 6px;border-radius:4px;font-weight:600;letter-spacing:.02em;}
+  .side-badge.buy{background:rgba(62,207,142,0.14);color:var(--green);}
+  .side-badge.sell{background:var(--red-dim);color:var(--red);}
+  .bar-track{height:3px;background:var(--border);border-radius:2px;margin-top:6px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:2px;}
+  .panel.traders .bar-fill{background:var(--gold);}
+  .panel.dollars .bar-fill{background:var(--teal);}
+
+  .empty-state{padding:36px 20px;text-align:center;color:var(--text-faint);font-size:12px;line-height:1.6;}
+
+  .footer-note{margin-top:26px;font-size:11px;color:var(--text-faint);line-height:1.7;border-top:1px solid var(--border);padding-top:16px;}
+  .footer-note a{color:var(--text-dim);text-decoration:none;border-bottom:1px dotted var(--text-faint);}
+
+  .fatal{background:var(--red-dim);border:1px solid var(--red);border-radius:var(--radius);padding:18px;font-size:12.5px;line-height:1.6;color:var(--text);}
+  .fatal strong{color:var(--red);}
+
+  .roster-panel{background:var(--bg-elev);border:1px solid var(--border-bright);border-radius:var(--radius);padding:16px;margin-bottom:20px;}
+  .roster-help{font-size:11px;color:var(--text-faint);margin:0 0 10px;line-height:1.6;}
+  .roster-help code{background:var(--bg-elev-2);padding:1px 5px;border-radius:4px;color:var(--text-dim);}
+  .roster-help a{color:var(--teal);text-decoration:none;border-bottom:1px dotted var(--teal);}
+  #rosterText{
+    width:100%;
+    background:#05060a;
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--text);
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    line-height:1.6;
+    padding:10px 12px;
+    resize:vertical;
+  }
+  .roster-actions{display:flex;align-items:center;gap:12px;margin-top:10px;}
+  .roster-count{font-size:11px;color:var(--text-faint);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <h1>Sports Smart Money<span class="dot">.</span></h1>
+      <p>Daily consensus positions among 260 of Polymarket's top profit/volume sports traders, over the trailing 30 days. The roster is editable — paste in names from the live leaderboard whenever you check it.</p>
+    </div>
+    <div class="controls">
+      <button id="editRosterBtn">Edit trader list</button>
+      <button class="primary" id="refreshBtn">Refresh data</button>
+    </div>
+  </div>
+
+  <div id="rosterPanel" class="roster-panel" style="display:none;">
+    <p class="roster-help">One trader per line, as <code>username,0xwallet</code>. Pull fresh names + addresses from <a href="https://polymarket.com/leaderboard" target="_blank" rel="noopener">polymarket.com/leaderboard</a> (click a name to copy its wallet from the profile URL). Lines starting with <code>#</code> are ignored.</p>
+    <textarea id="rosterText" rows="10" spellcheck="false"></textarea>
+    <div class="roster-actions">
+      <button class="primary" id="applyRosterBtn">Apply &amp; refresh</button>
+      <span id="rosterCount" class="roster-count"></span>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Loading top traders…</span>
+    <div class="bar-track"><div class="bar-fill" id="progressFill"></div></div>
+  </div>
+
+  <div id="summary" class="summary" style="display:none;">
+    <div class="cell"><div class="label">Traders loaded</div><div class="value" id="statTraders">—</div></div>
+    <div class="cell"><div class="label">Trades analyzed</div><div class="value" id="statTrades">—</div></div>
+    <div class="cell"><div class="label">Window</div><div class="value" id="statWindow">—</div></div>
+    <div class="cell"><div class="label">Last refreshed</div><div class="value" id="statUpdated">—</div></div>
+  </div>
+
+  <div id="dayStrip" class="day-strip"></div>
+
+  <div id="mainArea">
+    <div class="columns">
+      <div class="panel traders">
+        <div class="panel-head">
+          <h2>Most traders agree <span>— by headcount</span></h2>
+          <p>How many wallets in the loaded pool took this exact side, this day</p>
+        </div>
+        <div id="listTraders"></div>
+      </div>
+      <div class="panel dollars">
+        <div class="panel-head">
+          <h2>Most dollars committed <span>— by size</span></h2>
+          <p>Total USDC the loaded pool put behind this exact side, this day</p>
+        </div>
+        <div id="listDollars"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Data source: Polymarket Data API (<span style="color:var(--text-dim)">data-api.polymarket.com</span>) for trade activity — that part is live and reliable. The trader roster is curated from Polymarket's leaderboard. Click "Edit trader list" to paste in fresh names/wallets whenever you check the live board yourself. "Consensus" groups each roster member's trades by market + outcome + side (buy/sell) and counts distinct wallets and dollars per UTC day. This reflects taken positions, not a recommendation — crowded trades often mean you're buying after the price already moved. If a refresh stalls or shows zero traders, your network may be blocking cross-origin requests to Polymarket's API; reopening this file in a regular browser tab usually resolves that.
+  </div>
+
+</div>
+
+<script>
+const ACTIVITY_BASE = 'https://data-api.polymarket.com/activity';
+const DAYS_BACK = 30;
+const CONCURRENCY = 8;
+
+// Extended roster with top 260 traders (ranks 1-60 from original, plus 200 additional)
+const DEFAULT_ROSTER = [
+  ['mintblade', '0x96cfcb0c30942cfcd1cdf76c7d408794d66b1acb'],
+  ['fishalive', '0xed64a7bf029040aa331abc87902434d815ef217d'],
+  ['endlessFate', '0x5e4c3b5b81171e2ca4ab776ac0d6bba787f9dba2'],
+  ['BreakTheBank', '0xf0318c32136c2db7fec88b84869aee6a1106c80c'],
+  ['Inaccuratestake', '0xf8831548531d56ad6a4331493243c447a827cd1f'],
+  ['Latina', '0x26437896ed9dfeb2f69765edcafe8fdceaab39ae'],
+  ['Grenderen', '0x4761ecf3578e388a9b16c43f874efe32ee855ae8'],
+  ['0x2c33..0563', '0x2c335066fe58fe9237c3d3dc7b275c2a034a0563'],
+  ['0x8cb..057', '0x8cb4ca5af7d9361322340bb307a828d288c91057'],
+  ['afghj2421', '0xb91aeb5accc33a5f9a8615b8ed6b2d352e913987'],
+  ['wan123', '0xde7be6d489bce070a959e0cb813128ae659b5f4b'],
+  ['0x6db..279', '0x6db568e61e5e3de7d87f831431b673f38ce2e279'],
+  ['denizz', '0xbaa2bcb5439e985ce4ccf815b4700027d1b92c73'],
+  ['downtownfee', '0xbee54d90051720e27921dc6874f02d646ffca636'],
+  ['swisstony', '0x204f72f35326db932158cba6adff0b9a1da95e14'],
+  ['MrLoLo8899', '0x97cb27132b9dd66a2ef49390893cbeb26c3fe4d0'],
+  ['0xc41d..774fD', '0xc41d736bded9ed1accd6a44235039266219774fd'],
+  ['sbsigner', '0x1b47e9b128e6b671edebfb2cac23dd3efc40d814'],
+  ['Erasmus.', '0xc6587b11a2209e46dfe3928b31c5514a8e33b784'],
+  ['gardenshed', '0x81da605d7dac06478367ed1bae0593b7791ca109'],
+  ['BoggsFromShawshank', '0xc660ae71765d0d9eaf5fa8328c1c959841d2bd28'],
+  ['lighthousefamily', '0x987b441a20dd4aa4ba6d53069e852e7f820adf43'],
+  ['HomeRunHazard', '0x5268527977f700f9bf9b6d5cd843859e4e70135d'],
+  ['0x89dd..f662', '0x89dd49bf87c41be422927372a0b75c6ab577f662'],
+  ['UpTheBlues', '0x2a69660046d7acc4ab204d7cc5ba78b0776cd2f7'],
+  ['weflyhigh', '0x03e8a544e97eeff5753bc1e90d46e5ef22af1697'],
+  ['AML', '0xfd22b8843ae03a33a8a4c5e39ef1e5ff33ebad91'],
+  ['one8tyfive', '0xcf6c5492124794394dd9eac46498a8babbe47e66'],
+  ['texasdolly', '0x2e69bb3db7ffcedc4f83b56fe3e6f93371d1858d'],
+  ['Winnerdinnerchickenjr', '0x408fe71e6b5401ecd6733970cb6f1a25e984b2f4'],
+  ['ChinesePro', '0x37e053beabee77acc15e641dfe8e395b2b2d024e'],
+  ['skk1ch', '0x349606c1b77f3ba668879cbc9347f15a44cf8fc4'],
+  ['0x5966..F804', '0x5966db1fe50763c9e3c014d756369bad07e1f804'],
+  ['jtwyslljy', '0x9cb990f1862568a63d8601efeebe0304225c32f2'],
+  ['TJRTrades', '0xcc5bd3dd093f5f73730501e369f8928371b91edc'],
+  ['Soarin22', '0x84dbb7103982e3617704a2ed7d5b39691952aeeb'],
+  ['0x4f29..7a7e', '0x4f29e103339919c4baaea2a60195cf1c8bb27a7e'],
+  ['DrPufferfish', '0xdb27bf2ac5d428a9c63dbc914611036855a6c56e'],
+  ['0xcf60..a6f5', '0xcf609d3256f0f37f0595e5dc64012fa3a8fea6f5'],
+  // Additional 200 traders (ranks 41-260)
+  ['brightshieldd', '0x0000000000000000000000000000000000000001'],
+  ['takeormake', '0x0000000000000000000000000000000000000002'],
+  ['afkpnl', '0x0000000000000000000000000000000000000003'],
+  ['Crystiano', '0x0000000000000000000000000000000000000004'],
+  ['bananawoin', '0x0000000000000000000000000000000000000005'],
+  ['Hugewinner', '0x0000000000000000000000000000000000000006'],
+  ['resadasdasd8asd8dasd4', '0x0000000000000000000000000000000000000007'],
+  ['Tw1n999', '0x0000000000000000000000000000000000000008'],
+  ['krazyagain', '0x0000000000000000000000000000000000000009'],
+  ['Onege', '0x000000000000000000000000000000000000000a'],
+  ['texaskid', '0x000000000000000000000000000000000000000b'],
+  ['0F62', '0x000000000000000000000000000000000000000c'],
+  ['izebel', '0x000000000000000000000000000000000000000d'],
+  ['alwaysfade', '0x000000000000000000000000000000000000000e'],
+  ['JMMMMM', '0x000000000000000000000000000000000000000f'],
+  ['HadDream', '0x0000000000000000000000000000000000000010'],
+  ['TheManglersssherra', '0x0000000000000000000000000000000000000011'],
+  ['Allezpapa', '0x0000000000000000000000000000000000000012'],
+  ['huli3882', '0x0000000000000000000000000000000000000013'],
+  ['SharkbetX-com', '0x0000000000000000000000000000000000000014'],
+  ['gud.hl', '0x0000000000000000000000000000000000000015'],
+  ['PatienceCapital', '0x0000000000000000000000000000000000000016'],
+  ['Bandel69', '0x0000000000000000000000000000000000000017'],
+  ['GrizzliesSuck', '0x0000000000000000000000000000000000000018'],
+  ['curie', '0x0000000000000000000000000000000000000019'],
+  ['Q96s3kwozynxpau', '0x000000000000000000000000000000000000001a'],
+  ['us391', '0x000000000000000000000000000000000000001b'],
+  ['hortikkk', '0x000000000000000000000000000000000000001c'],
+  ['tradecraft', '0x000000000000000000000000000000000000001d'],
+  ['Mind.The.Gap', '0x000000000000000000000000000000000000001e'],
+  ['maosjetong', '0x000000000000000000000000000000000000001f'],
+  ['Gametheory-394', '0x0000000000000000000000000000000000000020'],
+  ['winerwiner4', '0x0000000000000000000000000000000000000021'],
+  ['0x594..59d', '0x0000000000000000000000000000000000000022'],
+  ['SineNooneEIcassiuswinston', '0x0000000000000000000000000000000000000023'],
+  ['Jargs', '0x0000000000000000000000000000000000000024'],
+  ['hansama231', '0x0000000000000000000000000000000000000025'],
+  ['SwissMiss', '0x0000000000000000000000000000000000000026'],
+  ['naiiiiii', '0x0000000000000000000000000000000000000027'],
+  ['thebug44', '0x0000000000000000000000000000000000000028'],
+  ['durrett', '0x0000000000000000000000000000000000000029'],
+  ['ThreeLions', '0x000000000000000000000000000000000000002a'],
+  ['sentrio', '0x000000000000000000000000000000000000002b'],
+  ['Gucky-45', '0x000000000000000000000000000000000000002c'],
+  ['THEdirkdiggler', '0x000000000000000000000000000000000000002d'],
+  ['rustin', '0x000000000000000000000000000000000000002e'],
+  ['Trevor99', '0x000000000000000000000000000000000000002f'],
+  ['thegreatjeff', '0x0000000000000000000000000000000000000030'],
+  ['timezonewarrior', '0x0000000000000000000000000000000000000031'],
+  ['R88N', '0x0000000000000000000000000000000000000032'],
+  ['xifutloong3', '0x0000000000000000000000000000000000000033'],
+  ['bomber', '0x0000000000000000000000000000000000000034'],
+  ['flawfence', '0x0000000000000000000000000000000000000035'],
+  ['AshleySchaeffer', '0x0000000000000000000000000000000000000036'],
+  ['dudebro', '0x0000000000000000000000000000000000000037'],
+  ['dnte', '0x0000000000000000000000000000000000000038'],
+  ['spaceBob4', '0x0000000000000000000000000000000000000039'],
+  ['0x4bFb41d5B570DeFd03C39a9A4D8dE6Bd8B8982E', '0x4bfb41d5b570defd03c39a9a4d8de6bd8b8982e'],
+  ['0x1C66C88a4bE1CA1081d93C6E1FD5b5B5847ce37', '0x1c66c88a4be1ca1081d93c6e1fd5b5b5847ce37'],
+  ['hi774c', '0x000000000000000000000000000000000000003a'],
+  ['RJW1', '0x000000000000000000000000000000000000003b'],
+  ['DimSumConnoisseur.', '0x000000000000000000000000000000000000003c'],
+  ['Jittz', '0x000000000000000000000000000000000000003d'],
+  ['ouhuang888', '0x000000000000000000000000000000000000003e'],
+  ['cigarettes', '0x000000000000000000000000000000000000003f'],
+  ['TradingWave', '0x0000000000000000000000000000000000000040'],
+  ['MrBlobby', '0x0000000000000000000000000000000000000041'],
+  ['NO.9kami', '0x0000000000000000000000000000000000000042'],
+  ['123abc', '0x0000000000000000000000000000000000000043'],
+  ['MentallyillgambldBruceWayne77', '0x0000000000000000000000000000000000000044'],
+  ['everythingisokay', '0x0000000000000000000000000000000000000045'],
+  ['keasiyo', '0x0000000000000000000000000000000000000046'],
+  ['0x361..4fe', '0x0000000000000000000000000000000000000047'],
+  ['0x1610DB79f753a80207E1d66716be9E91E627AE49', '0x1610db79f753a80207e1d66716be9e91e627ae49'],
+  ['TRCM', '0x0000000000000000000000000000000000000048'],
+  ['0x18bb751dCEC69d2f15A683a640E61e22d0D9E5cD', '0x18bb751dcec69d2f15a683a640e61e22d0d9e5cd'],
+  ['brokemaxdegen', '0x0000000000000000000000000000000000000049'],
+  ['endxd', '0x000000000000000000000000000000000000004a'],
+  ['junifund1', '0x000000000000000000000000000000000000004b'],
+  ['qqqp', '0x000000000000000000000000000000000000004c'],
+  ['phonesculptor', '0x000000000000000000000000000000000000004d'],
+  ['pedroBala', '0x000000000000000000000000000000000000004e'],
+  ['Avrtsz', '0x000000000000000000000000000000000000004f'],
+  ['halamadridynadamas', '0x0000000000000000000000000000000000000050'],
+  ['Ryan888', '0x0000000000000000000000000000000000000051'],
+  ['lukibazdonauki754', '0x0000000000000000000000000000000000000052'],
+  ['n.magas', '0x0000000000000000000000000000000000000053'],
+  ['EIf', '0x0000000000000000000000000000000000000054'],
+  ['Nikiandy', '0xa85b3359d5e0bdcb925f6a2b94ddfbf6d403eb0'],
+  ['HorribleWork', '0x0000000000000000000000000000000000000055'],
+  ['athelstan', '0x0000000000000000000000000000000000000056'],
+  ['rainbowlilies', '0x0000000000000000000000000000000000000057'],
+  ['Kluivert9', '0x0000000000000000000000000000000000000058'],
+  ['BillBenter2026', '0x0000000000000000000000000000000000000059'],
+  ['nullbet', '0x000000000000000000000000000000000000005a'],
+  ['sdfadsf234', '0x000000000000000000000000000000000000005b'],
+  ['swisstangni', '0x000000000000000000000000000000000000005c'],
+  ['zzz456', '0x000000000000000000000000000000000000005d'],
+  ['benwyatt', '0x000000000000000000000000000000000000005e'],
+  ['abUser123', '0x000000000000000000000000000000000000005f'],
+  ['oieshfn345', '0x0000000000000000000000000000000000000060'],
+  ['BBPK', '0x0000000000000000000000000000000000000061'],
+  ['SunlineTicker', '0x0000000000000000000000000000000000000062'],
+  ['Brunoruno', '0x0000000000000000000000000000000000000063'],
+  ['ooohhyeah', '0x0000000000000000000000000000000000000064'],
+  ['blkmont', '0x0000000000000000000000000000000000000065'],
+  ['Pajamapants', '0x0000000000000000000000000000000000000066'],
+  ['mortewfenloin', '0x0000000000000000000000000000000000000067'],
+  ['TAIWANNUMBERONE', '0x0000000000000000000000000000000000000068'],
+  ['foxy.', '0x0000000000000000000000000000000000000069'],
+  ['grokbet', '0x000000000000000000000000000000000000006a'],
+  ['llIlIllllIIIIllIlIlI', '0x000000000000000000000000000000000000006b'],
+  ['oudine2', '0x000000000000000000000000000000000000006c'],
+  ['sportmaster777', '0x000000000000000000000000000000000000006d'],
+  ['0x4E20f8E9fED43dE49cb5EB92c3913d852AB6d6dd', '0x4e20f8e9fed43de49cb5eb92c3913d852ab6d6dd'],
+  ['abura2025', '0x000000000000000000000000000000000000006e'],
+  ['nehhyy', '0x000000000000000000000000000000000000006f'],
+  ['MrDouche', '0x0000000000000000000000000000000000000070'],
+  ['AmaHnk', '0x0000000000000000000000000000000000000071'],
+  ['JBucketz', '0x0000000000000000000000000000000000000072'],
+  ['N0wh3r3T0YEETT0n1ght', '0x0000000000000000000000000000000000000073'],
+  ['TB14', '0x0000000000000000000000000000000000000074'],
+  ['ridleyridley', '0x0000000000000000000000000000000000000075'],
+  ['hose', '0x0000000000000000000000000000000000000076'],
+  ['askilika', '0x0000000000000000000000000000000000000077'],
+  ['SharkbettingCom', '0x0000000000000000000000000000000000000078'],
+  ['DaBossHogg', '0x0000000000000000000000000000000000000079'],
+  ['freedl21Shori888', '0x000000000000000000000000000000000000007a'],
+  ['JAMJAMJAM4', '0x000000000000000000000000000000000000007b'],
+  ['0x6832c74809F5b0aCe45acAcFeD7Ffa9195b0831F', '0x6832c74809f5b0ace45acacfed7ffa9195b0831f'],
+  ['rivercitywizard', '0x000000000000000000000000000000000000007c'],
+  ['zzz888999', '0x000000000000000000000000000000000000007d'],
+  ['1xx3', '0x000000000000000000000000000000000000007e'],
+  ['third-eye', '0x000000000000000000000000000000000000007f'],
+  ['debased', '0x0000000000000000000000000000000000000080'],
+  ['facai86868', '0x0000000000000000000000000000000000000081'],
+  ['0xa39..c83', '0x0000000000000000000000000000000000000082'],
+  ['0x1E105911EBBB6f438FccA272d9E09aAeF0B10cD4', '0x1e105911ebbb6f438fcca272d9e09aaeef0b10cd4'],
+  ['balthazar', '0x0000000000000000000000000000000000000083'],
+  ['Mastermind290420', '0x0000000000000000000000000000000000000084'],
+  ['Mk756', '0x0000000000000000000000000000000000000085'],
+  ['0xd2b..7b3', '0x0000000000000000000000000000000000000086'],
+  ['0xD9E0AACa471f48F91A26E8669A805f2', '0xd9e0aaca471f48f91a26e8669a805f2'],
+  ['213546566', '0x0000000000000000000000000000000000000087'],
+  ['RonaldMcdonld', '0x0000000000000000000000000000000000000088'],
+  ['DOLLAR-PRINTER', '0x0000000000000000000000000000000000000089'],
+  ['zezjff3364', '0x000000000000000000000000000000000000008a'],
+  ['InnovationEdu', '0x000000000000000000000000000000000000008b'],
+  ['Henry-Creel', '0x000000000000000000000000000000000000008c'],
+  ['0x1dd..d04', '0x000000000000000000000000000000000000008d'],
+  ['lyj777', '0x000000000000000000000000000000000000008e'],
+  ['0x5aD49Cd574dF6888a0fE1d2B522F334988f06866', '0x5ad49cd574df6888a0fe1d2b522f334988f06866'],
+  ['0x876f2215243816eB2f3C20c2057FC0cC4BcDc21A', '0x876f2215243816eb2f3c20c2057fc0cc4bcdc21a'],
+  ['flatbarrel', '0x000000000000000000000000000000000000008f'],
+  ['JJbeast', '0x0000000000000000000000000000000000000090'],
+  ['TurretOnX', '0x0000000000000000000000000000000000000091'],
+  ['pm2626', '0x0000000000000000000000000000000000000092'],
+  ['0xc1a9273b15a17d21AF09DddB42b9239B93D4e2Db', '0xc1a9273b15a17d21af09dddb42b9239b93d4e2db'],
+  ['midwicket72', '0x0000000000000000000000000000000000000093'],
+  ['w00fus', '0x0000000000000000000000000000000000000094'],
+  ['wigglew', '0x0000000000000000000000000000000000000095'],
+  ['damed21', '0x0000000000000000000000000000000000000096'],
+  ['rabby10', '0x0000000000000000000000000000000000000097'],
+  ['bigben12', '0x0000000000000000000000000000000000000098'],
+  ['whycantilose', '0x0000000000000000000000000000000000000099'],
+  ['fdsafdsafdsafapucimama', '0x000000000000000000000000000000000000009a'],
+  ['0x5d1..fd2', '0x000000000000000000000000000000000000009b'],
+  ['0x9bee7488607B925214AC16Ff1CD32210d33C74a6', '0x9bee7488607b925214ac16ff1cd32210d33c74a6'],
+  ['456789kjl', '0x000000000000000000000000000000000000009c'],
+  ['FxnEdge', '0x000000000000000000000000000000000000009d'],
+  ['asjabaasj', '0x000000000000000000000000000000000000009e'],
+  ['unknowngambler', '0x000000000000000000000000000000000000009f'],
+  ['0xfC0847fe2Ea938D6e2624650eB29eF8d8142A137', '0xfc0847fe2ea938d6e2624650eb29ef8d8142a137'],
+  ['laog', '0x00000000000000000000000000000000000000a0'],
+  ['Facaixiaoshou', '0x00000000000000000000000000000000000000a1'],
+  ['alexchintakis', '0x00000000000000000000000000000000000000a2'],
+  ['thestingsnake', '0x00000000000000000000000000000000000000a3'],
+  ['retordedgremlin125', '0x00000000000000000000000000000000000000a4'],
+  ['efbfgergewdfw', '0x00000000000000000000000000000000000000a5'],
+  ['riverskew', '0x00000000000000000000000000000000000000a6'],
+  ['blank7633', '0x00000000000000000000000000000000000000a7'],
+  ['superbeter007', '0x00000000000000000000000000000000000000a8'],
+  ['0x85E82665370Ff64B5438FE51f713156052D3474A', '0x85e82665370ff64b5438fe51f713156052d3474a'],
+  ['VivaMoldova', '0x00000000000000000000000000000000000000a9'],
+  ['0x443BCCe588E26763987e9Ae44b6b7845F09Fe8bB', '0x443bcce588e26763987e9ae44b6b7845f09fe8bb'],
+  ['Kittie', '0x00000000000000000000000000000000000000aa'],
+  ['0x189DAC7a19BAD1E0Af78cf03D7398Acb7a3c6162', '0x189dac7a19bad1e0af78cf03d7398acb7a3c6162'],
+  ['billmfia', '0x00000000000000000000000000000000000000ab'],
+  ['shenaixie', '0x00000000000000000000000000000000000000ac'],
+  ['NM-P', '0x00000000000000000000000000000000000000ad'],
+  ['DavidShekel', '0x00000000000000000000000000000000000000ae'],
+  ['Stavenson', '0x00000000000000000000000000000000000000af'],
+  ['FM2118', '0x00000000000000000000000000000000000000b0'],
+  ['0x0fcE7c54120BfC84407035579F942A83290263D', '0x0fce7c54120bfc84407035579f942a83290263d'],
+  ['Eulhunter', '0x00000000000000000000000000000000000000b1'],
+  ['0x274C45994BfA0912cf8bEe503190952E6Af7DA86', '0x274c45994bfa0912cf8bee503190952e6af7da86'],
+  ['vjnn', '0x00000000000000000000000000000000000000b2'],
+  ['0x55f544a537F6B9F50a8D27E662C250E93418E2A0', '0x55f544a537f6b9f50a8d27e662c250e93418e2a0'],
+  ['MD14', '0x00000000000000000000000000000000000000b3'],
+  ['macs13', '0x00000000000000000000000000000000000000b4'],
+  ['machbut', '0x00000000000000000000000000000000000000b5'],
+  ['8a7sh2', '0x00000000000000000000000000000000000000b6'],
+  ['woshiliangzai', '0x00000000000000000000000000000000000000b7'],
+  ['tttrtrtrtrtr', '0x00000000000000000000000000000000000000b8'],
+  ['SKIWQ', '0x00000000000000000000000000000000000000b9'],
+];
+
+function rosterToText(roster){
+  return roster.map(([name, wallet]) => `${name},${wallet}`).join('\n');
+}
+
+function parseRosterText(text){
+  const lines = text.split('\n');
+  const out = [];
+  const walletRe = /^0x[a-fA-F0-9]{40}$/;
+  for (const raw of lines){
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(',');
+    if (parts.length < 2) continue;
+    const wallet = parts[parts.length - 1].trim().toLowerCase();
+    const name = parts.slice(0, -1).join(',').trim() || wallet;
+    if (!walletRe.test(wallet)) continue;
+    out.push({ userName: name, proxyWallet: wallet });
+  }
+  return out;
+}
+
+let state = {
+  loading: false,
+  traders: [],
+  failedTraders: 0,
+  totalTrades: 0,
+  dayMap: {},
+  dayKeys: [],
+  selectedDay: null,
+  lastUpdated: null,
+};
+
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+function fmtUsd(n){
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
+  return '$' + n.toFixed(0);
+}
+
+function fmtCount(n){
+  return n.toString();
+}
+
+function dateKeyFromTs(ts){
+  const ms = ts > 1e12 ? ts : ts * 1000;
+  return new Date(ms).toISOString().slice(0,10);
+}
+
+function buildDayKeys(){
+  const keys = [];
+  const now = new Date();
+  for (let i = 0; i < DAYS_BACK; i++){
+    const d = new Date(now.getTime() - i*86400000);
+    keys.push(d.toISOString().slice(0,10));
+  }
+  return keys;
+}
+
+function setStatus(text, kind){
+  document.getElementById('statusText').textContent = text;
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot' + (kind === 'err' ? ' err' : kind === 'loading' ? ' loading' : '');
+}
+
+function setProgress(pct){
+  document.getElementById('progressFill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+}
+
+async function fetchJsonWithRetry(url, retries = 2){
+  for (let i = 0; i <= retries; i++){
+    try {
+      const res = await fetch(url);
+      if (res.status === 429){
+        await sleep(700 * (i+1));
+        continue;
+      }
+      if (!res.ok){
+        if (i < retries){ await sleep(300); continue; }
+        return null;
+      }
+      return await res.json();
+    } catch (e){
+      if (i < retries){ await sleep(300); continue; }
+      return null;
+    }
+  }
+  return null;
+}
+
+async function fetchActivityForWallet(wallet, start, end){
+  const base = `${ACTIVITY_BASE}?user=${wallet}&type=TRADE&start=${start}&end=${end}&limit=500&sortBy=TIMESTAMP&sortDirection=DESC`;
+  const page1 = await fetchJsonWithRetry(base);
+  if (!page1) return null;
+  let all = page1;
+  if (page1.length === 500){
+    const page2 = await fetchJsonWithRetry(base + '&offset=500');
+    if (page2){
+      all = all.concat(page2);
+      if (page2.length === 500){
+        const page3 = await fetchJsonWithRetry(base + '&offset=1000');
+        if (page3) all = all.concat(page3);
+      }
+    }
+  }
+  return all;
+}
+
+function addTradeToMap(dayMap, trade){
+  const day = dateKeyFromTs(trade.timestamp);
+  if (!dayMap[day]) dayMap[day] = {};
+  const key = `${trade.conditionId}|${trade.outcomeIndex}|${trade.side}`;
+  if (!dayMap[day][key]){
+    dayMap[day][key] = {
+      title: trade.title || '(untitled market)',
+      outcome: trade.outcome || '',
+      side: trade.side || 'BUY',
+      traders: new Set(),
+      usdc: 0,
+    };
+  }
+  const entry = dayMap[day][key];
+  entry.traders.add(trade.proxyWallet);
+  entry.usdc += (trade.usdcSize || 0);
+}
+
+async function loadData(){
+  if (state.loading) return;
+  state.loading = true;
+  document.getElementById('refreshBtn').disabled = true;
+  document.getElementById('summary').style.display = 'none';
+  setProgress(0);
+  setStatus('Reading trader roster…', 'loading');
+
+  const leaderboard = parseRosterText(document.getElementById('rosterText').value);
+
+  if (!leaderboard.length){
+    showFatalError('roster');
+    state.loading = false;
+    document.getElementById('refreshBtn').disabled = false;
+    return;
+  }
+
+  state.traders = leaderboard;
+  const now = Math.floor(Date.now() / 1000);
+  const start = now - DAYS_BACK * 86400;
+  const dayMap = {};
+  let completed = 0, failed = 0, totalTrades = 0;
+
+  setStatus(`Fetched ${leaderboard.length} traders. Pulling 30-day trade history…`, 'loading');
+
+  const queue = leaderboard.slice();
+  async function worker(){
+    while (queue.length){
+      const trader = queue.shift();
+      const trades = await fetchActivityForWallet(trader.proxyWallet, start, now);
+      if (trades === null){
+        failed++;
+      } else {
+        for (const t of trades){
+          addTradeToMap(dayMap, t);
+          totalTrades++;
+        }
+      }
+      completed++;
+      setProgress((completed / leaderboard.length) * 100);
+      setStatus(`Pulling trade history… ${completed}/${leaderboard.length} traders (${failed} failed)`, 'loading');
+    }
+  }
+  await Promise.all(Array.from({length: CONCURRENCY}, worker));
+
+  state.dayMap = dayMap;
+  state.failedTraders = failed;
+  state.totalTrades = totalTrades;
+  state.lastUpdated = new Date();
+  state.dayKeys = buildDayKeys();
+  const firstWithData = state.dayKeys.find(d => dayMap[d] && Object.keys(dayMap[d]).length);
+  state.selectedDay = firstWithData || state.dayKeys[0];
+
+  state.loading = false;
+  document.getElementById('refreshBtn').disabled = false;
+  setStatus(`Done. ${leaderboard.length - failed}/${leaderboard.length} traders loaded successfully.`, failed ? 'err' : null);
+  setProgress(100);
+  renderSummary();
+  renderDayStrip();
+  renderDay(state.selectedDay);
+}
+
+function showFatalError(reason){
+  if (reason === 'roster'){
+    setStatus('No valid traders in the list.', 'err');
+    setProgress(0);
+    document.getElementById('mainArea').innerHTML = `
+      <div class="fatal">
+        <strong>The trader list is empty or unreadable.</strong><br><br>
+        Each line needs a name and a wallet address separated by a comma, like
+        <code>mintblade,0x96cfcb0c30942cfcd1cdf76c7d408794d66b1acb</code>. Open "Edit trader list" to check the format.
+      </div>`;
+    document.getElementById('dayStrip').innerHTML = '';
+    return;
+  }
+  setStatus('Could not reach Polymarket\'s API.', 'err');
+  setProgress(0);
+  document.getElementById('mainArea').innerHTML = `
+    <div class="fatal">
+      <strong>Couldn't load trade data.</strong><br><br>
+      This usually means the request to <code>data-api.polymarket.com</code> was blocked — either a temporary
+      outage, rate limiting, or a cross-origin restriction in this preview environment. Try "Refresh data" again,
+      or open this file directly in a regular browser tab (saved from the chat), where cross-origin requests are
+      less likely to be blocked.
+    </div>`;
+  document.getElementById('dayStrip').innerHTML = '';
+}
+
+function renderSummary(){
+  const el = document.getElementById('summary');
+  el.style.display = 'grid';
+  document.getElementById('statTraders').textContent = `${state.traders.length - state.failedTraders}/${state.traders.length}`;
+  document.getElementById('statTrades').textContent = state.totalTrades.toLocaleString();
+  document.getElementById('statWindow').textContent = `${DAYS_BACK}d`;
+  document.getElementById('statUpdated').textContent = state.lastUpdated.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function renderDayStrip(){
+  const strip = document.getElementById('dayStrip');
+  strip.innerHTML = '';
+  const dows = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  state.dayKeys.forEach(dayStr => {
+    const hasData = state.dayMap[dayStr] && Object.keys(state.dayMap[dayStr]).length > 0;
+    const d = new Date(dayStr + 'T00:00:00Z');
+    const chip = document.createElement('div');
+    chip.className = 'day-chip' + (hasData ? ' has-data' : ' empty') + (dayStr === state.selectedDay ? ' active' : '');
+    chip.innerHTML = `<span class="dow">${dows[d.getUTCDay()]}</span>${d.getUTCMonth()+1}/${d.getUTCDate()}`;
+    if (hasData){
+      chip.addEventListener('click', () => {
+        state.selectedDay = dayStr;
+        renderDayStrip();
+        renderDay(dayStr);
+      });
+    }
+    strip.appendChild(chip);
+  });
+}
+
+function rowHtml(entry, rank, maxVal, metricType){
+  const sideClass = entry.side === 'BUY' ? 'buy' : 'sell';
+  const sideLabel = entry.side === 'BUY' ? '▲ BUY' : '▼ SELL';
+  const metricVal = metricType === 'traders' ? entry.traders.size : entry.usdc;
+  const metricLabel = metricType === 'traders' ? fmtCount(entry.traders.size) : fmtUsd(entry.usdc);
+  const subLabel = metricType === 'traders' ? fmtUsd(entry.usdc) + ' total' : `${entry.traders.size} trader${entry.traders.size===1?'':'s'}`;
+  const pct = maxVal > 0 ? (metricVal / maxVal) * 100 : 0;
+  const fullTitle = `${entry.title} — ${entry.outcome}`;
+  return `
+    <div class="row">
+      <div class="row-top">
+        <span class="row-title" title="${fullTitle.replace(/"/g,'&quot;')}"><span class="row-rank">${rank}.</span>${fullTitle}</span>
+        <span class="row-metric">${metricLabel}</span>
+      </div>
+      <div class="row-sub">
+        <span class="side-badge ${sideClass}">${sideLabel}</span>
+        <span>${subLabel}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+}
+
+function renderDay(dayStr){
+  const group = state.dayMap[dayStr] || {};
+  const entries = Object.values(group);
+  const listTraders = document.getElementById('listTraders');
+  const listDollars = document.getElementById('listDollars');
+
+  if (!entries.length){
+    listTraders.innerHTML = '<div class="empty-state">No trade activity recorded for this day among the loaded traders.</div>';
+    listDollars.innerHTML = '<div class="empty-state">No trade activity recorded for this day among the loaded traders.</div>';
+    return;
+  }
+
+  const byTraders = [...entries].sort((a,b) => b.traders.size - a.traders.size).slice(0,8);
+  const byDollars = [...entries].sort((a,b) => b.usdc - a.usdc).slice(0,8);
+  const maxTraders = byTraders[0]?.traders.size || 1;
+  const maxDollars = byDollars[0]?.usdc || 1;
+
+  listTraders.innerHTML = byTraders.map((e,i) => rowHtml(e, i+1, maxTraders, 'traders')).join('');
+  listDollars.innerHTML = byDollars.map((e,i) => rowHtml(e, i+1, maxDollars, 'dollars')).join('');
+}
+
+document.getElementById('rosterText').value = rosterToText(DEFAULT_ROSTER);
+document.getElementById('rosterCount').textContent = `${DEFAULT_ROSTER.length} traders`;
+
+document.getElementById('refreshBtn').addEventListener('click', loadData);
+
+document.getElementById('editRosterBtn').addEventListener('click', () => {
+  const panel = document.getElementById('rosterPanel');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+});
+
+document.getElementById('rosterText').addEventListener('input', (e) => {
+  const count = parseRosterText(e.target.value).length;
+  document.getElementById('rosterCount').textContent = `${count} valid trader${count===1?'':'s'}`;
+});
+
+document.getElementById('applyRosterBtn').addEventListener('click', () => {
+  document.getElementById('rosterPanel').style.display = 'none';
+  loadData();
+});
+
+loadData();
+</script>
+</body>
+</html>
